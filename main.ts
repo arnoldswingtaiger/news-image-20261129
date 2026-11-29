@@ -58,6 +58,17 @@ if (!written.subarray(0, 8).equals(pngSignature)) {
   throw new Error(`${outputPath} is not a PNG: bad signature`);
 }
 
+// The gate refuses any image over 1024x1024, so refuse it here first:
+// the IHDR chunk holds the width and height as big-endian uint32s at
+// bytes 16-19 and 20-23.
+const width = written.readUInt32BE(16);
+const height = written.readUInt32BE(20);
+if (width !== 1024 || height !== 1024) {
+  throw new Error(
+    `${outputPath} is ${width}x${height}, expected 1024x1024`,
+  );
+}
+
 // The gate refuses any image over 1 MiB, so refuse it here first.
 const ONE_MIB = 1024 * 1024;
 if (written.length > ONE_MIB) {
